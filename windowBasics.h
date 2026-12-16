@@ -5,13 +5,35 @@
 #include <string>
 #include <vector>
 
-#include <raylib.h>
+#ifdef WINDOW_BASICS_RAYLIB
+    #include <raylib.h>
+#elif defined(WINDOW_BASICS_SDL2)
+    #include <SDL2/SDL.h>
+#endif
 
 struct WB_CoreConfiguration {
     int width;
     int height;
     bool resizable = false;
     std::string name = "Window";
+};
+
+class RenderContext {
+    public:
+        #ifdef WINDOW_BASICS_RAYLIB
+            // Raylib doesn't require an explicit renderer.
+        #elif defined(WINDOW_BASICS_SDL2)
+            explicit RenderContext(SDL_Renderer* renderer)
+                : m_renderer(renderer)
+            {}
+
+            SDL_Renderer* GetRenderer() const {
+                return m_renderer;
+            }
+
+            private:
+                SDL_Renderer* m_renderer;
+    #endif
 };
 
 class Layer {
@@ -26,7 +48,7 @@ public:
 
     virtual void OnUpdate() = 0;
     virtual void OnStartup() = 0;
-    virtual void OnEachDraw() = 0;
+    virtual void OnEachDraw(RenderContext& context) = 0;
 
     int GetId() const
     {
@@ -40,7 +62,7 @@ private:
 class Core {
 public:
     Core(
-        const WB_CoreConfiguration& config,
+        const WB_CoreConfiguration config,
         Layer* base_layer
     )
         : m_config(config)
@@ -77,9 +99,9 @@ public:
 private:
     void Startup();
     void Update();
-    void OnEachDraw();
+    void OnEachDraw(RenderContext& context);
 
-    const WB_CoreConfiguration& m_config;
+    const WB_CoreConfiguration m_config;
     std::vector<Layer*> m_layers;
 };
 
@@ -87,30 +109,100 @@ private:
 
 void Core::Begin()
 {
-    // TODO: Move raylib-specific implementation somewhere else.
-    InitWindow(
-        m_config.width,
-        m_config.height,
-        m_config.name.c_str()
-    );
+    #ifdef WINDOW_BASICS_RAYLIB
+        InitWindow(
+            m_config.width,
+            m_config.height,
+            m_config.name.c_str()
+        );
 
-    if (m_config.resizable) {
-        SetWindowFlag(FLAG_WINDOW_RESIZABLE);
-    }
+        if (m_config.resizable) {
+            SetWindowFlag(FLAG_WINDOW_RESIZABLE);
+        }
 
-    Startup();
+        Startup();
 
-    while (!WindowShouldClose()) {
-        Update();
+        RenderContext context;
 
-        BeginDrawing();
+        while (!WindowShouldClose()) {
+            Update();
 
-        OnEachDraw();
+            BeginDrawing();
 
-        EndDrawing();
-    }
+            OnEachDraw(context);
 
-    CloseWindow();
+            EndDrawing();
+        }
+
+        CloseWindow();
+    #elif defined(WINDOW_BASICS_SDL2)
+        if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+            return;
+        }
+
+        Uint32 window_flags = SDL_WINDOW_SHOWN;
+
+        if (m_config.resizable) {
+            window_flags |= SDL_WINDOW_RESIZABLE;
+        }
+
+        SDL_Window* window = SDL_CreateWindow(
+            m_config.name.c_str(),
+            SDL_WINDOWPOS_CENTERED,
+            SDL_WINDOWPOS_CENTERED,
+            m_config.width,
+            m_config.height,
+            window_flags
+        );
+
+        if (!window) {
+            SDL_Quit();
+            return;
+        }
+
+        SDL_Renderer* renderer = SDL_CreateRenderer(
+            window,
+            -1,
+            SDL_RENDERER_ACCELERATED
+        );
+
+        if (!renderer) {
+            SDL_DestroyWindow(window);
+            SDL_Quit();
+            return;
+        }
+
+        RenderContext context(renderer);
+
+        bool running = true;
+        SDL_Event event;
+
+        Startup();
+
+        while (running) {
+            while (SDL_PollEvent(&event)) {
+            switch (event.type) {
+                case SDL_QUIT:
+                    running = false;
+                    break;
+                }
+            }
+
+            Update();
+
+            SDL_SetRenderDrawColor(renderer, 20, 20, 20, 255);
+            SDL_RenderClear(renderer);
+
+            OnEachDraw(context);
+
+            SDL_RenderPresent(renderer);
+        }
+
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+
+    #endif
 }
 
 void Core::Startup()
@@ -127,10 +219,10 @@ void Core::Update()
     }
 }
 
-void Core::OnEachDraw()
+void Core::OnEachDraw(RenderContext& context)
 {
     for (Layer* layer : m_layers) {
-        layer->OnEachDraw();
+        layer->OnEachDraw(context);
     }
 }
 
