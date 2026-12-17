@@ -23,9 +23,13 @@ Install a C++ compiler and the development files for the backend you want to use
 **Raylib**
 
 ```sh
-g++ -std=c++17 examples/raylib.cpp -o raylib_example $(pkg-config --cflags --libs raylib)
+g++ -std=c++17 examples/raylib.cpp -o raylib_example $(pkg-config --cflags --libs raylib) -lX11
 ./raylib_example
 ```
+
+No Linux, `-lX11` é necessário quando a Raylib foi instalada como biblioteca estática e o arquivo `raylib.pc` não declara essa dependência.
+
+On Linux, `-lX11` is needed when Raylib was installed as a static library and its `raylib.pc` file does not declare this dependency.
 
 **SDL2**
 
