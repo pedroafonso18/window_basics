@@ -6,51 +6,32 @@ Single-header C++ library for managing a Raylib or SDL2 window with a layer syst
 
 ## Uso / Usage
 
-Inclua `windowBasics.h`, selecione exatamente um backend (`WINDOW_BASICS_RAYLIB` ou `WINDOW_BASICS_SDL2`) e defina `WINDOW_BASICS_IMPLEMENTATION` antes da inclusão em exatamente um arquivo `.cpp`. Nos demais arquivos, inclua o header normalmente e defina o mesmo backend.
+Inclua `windowBasics.h`, selecione exatamente um backend (`WINDOW_BASICS_RAYLIB` ou `WINDOW_BASICS_SDL2`) e defina `WINDOW_BASICS_IMPLEMENTATION` antes da inclusão em exatamente um arquivo `.cpp`. Nos demais arquivos, inclua o header normalmente e selecione o mesmo backend.
 
-Include `windowBasics.h`, select exactly one backend (`WINDOW_BASICS_RAYLIB` or `WINDOW_BASICS_SDL2`), and define `WINDOW_BASICS_IMPLEMENTATION` before including it in exactly one `.cpp` file. In other files, include the header normally and define the same backend.
+Include `windowBasics.h`, select exactly one backend (`WINDOW_BASICS_RAYLIB` or `WINDOW_BASICS_SDL2`), and define `WINDOW_BASICS_IMPLEMENTATION` before including it in exactly one `.cpp` file. In other files, include the header normally and select the same backend.
 
-```cpp
-// main.cpp
-#define WINDOW_BASICS_SDL2
-// Use WINDOW_BASICS_RAYLIB instead to select Raylib.
-#define WINDOW_BASICS_IMPLEMENTATION
-#include "windowBasics.h"
+Os exemplos completos estão em [`examples/`](examples/).
 
-class GameLayer : public Layer {
-public:
-    GameLayer() : Layer(0) {}
+The complete examples are in [`examples/`](examples/).
 
-    void OnUpdate() override {}
-    void OnStartup() override {}
+## Compilar os exemplos / Build the examples
 
-    void OnEachDraw(RenderContext& context) override
-    {
-#ifdef WINDOW_BASICS_SDL2
-        SDL_Renderer* renderer = context.GetRenderer();
-        SDL_SetRenderDrawColor(renderer, 220, 60, 60, 255);
-        SDL_Rect rectangle{100, 100, 200, 100};
-        SDL_RenderFillRect(renderer, &rectangle);
-#elif defined(WINDOW_BASICS_RAYLIB)
-        DrawRectangle(100, 100, 200, 100, RED);
-#endif
-    }
-};
+Instale o compilador C++ e a biblioteca de desenvolvimento do backend desejado. Os comandos abaixo também precisam do `pkg-config` e gravam os executáveis na raiz do projeto.
 
-int main()
-{
-    WB_CoreConfiguration config{800, 600, false, "My Window"};
-    GameLayer base_layer;
-    Core core(config, &base_layer);
-    core.Begin();
-}
+Install a C++ compiler and the development files for the backend you want to use. The commands below also require `pkg-config` and write the executables to the project root.
+
+**Raylib**
+
+```sh
+g++ -std=c++17 examples/raylib.cpp -o raylib_example $(pkg-config --cflags --libs raylib)
+./raylib_example
 ```
 
-In other source files, select the same backend but do not define `WINDOW_BASICS_IMPLEMENTATION`:
+**SDL2**
 
-```cpp
-#define WINDOW_BASICS_SDL2
-#include "windowBasics.h"
+```sh
+g++ -std=c++17 examples/sdl.cpp -o sdl_example $(pkg-config --cflags --libs sdl2)
+./sdl_example
 ```
 
-Link the application against the selected backend: Raylib for `WINDOW_BASICS_RAYLIB`, or SDL2 for `WINDOW_BASICS_SDL2`. With SDL2, `RenderContext::GetRenderer()` provides the `SDL_Renderer*` used to draw in `OnEachDraw`.
+Link your application against the selected backend: Raylib for `WINDOW_BASICS_RAYLIB`, or SDL2 for `WINDOW_BASICS_SDL2`. With SDL2, `RenderContext::GetRenderer()` provides the `SDL_Renderer*` used to draw in `OnEachDraw`.
