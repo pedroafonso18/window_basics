@@ -117,7 +117,7 @@ void Core::Begin()
         );
 
         if (m_config.resizable) {
-            SetWindowFlag(FLAG_WINDOW_RESIZABLE);
+            SetWindowState(FLAG_WINDOW_RESIZABLE);
         }
 
         Startup();
